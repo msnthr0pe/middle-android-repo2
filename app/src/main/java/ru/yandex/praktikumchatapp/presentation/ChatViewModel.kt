@@ -3,7 +3,6 @@ package ru.yandex.praktikumchatapp.presentation
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -15,22 +14,24 @@ class ChatViewModel(
 
     private val repository = ChatRepository()
 
-    private val _messages =
-        MutableStateFlow<List<Message>>(emptyList())
-    val messages: StateFlow<List<Message>> = _messages.asStateFlow()
+    private val _chatState = MutableStateFlow(
+        ChatState(
+            messages = emptyList(),
+            shouldShowKeyboard = false,
+        )
+    )
 
-    private val _shouldShowKeyboard = MutableStateFlow(false)
-    val shouldShowKeyboard = _shouldShowKeyboard.asStateFlow()
-
-    // TODO Задание 4: замените messages и shouldShowKeyboard на state
+    val chatState = _chatState.asStateFlow()
 
     init {
         viewModelScope.launch {
             while (isWithReplies) {
                 repository.getReplyMessage().collect { response ->
-                    _shouldShowKeyboard.update { true }
-                    _messages.update { currentMessages ->
-                        currentMessages + Message.OtherMessage(response)
+                    _chatState.update { chatState ->
+                        ChatState(
+                            messages = chatState.messages + Message.OtherMessage(response),
+                            shouldShowKeyboard = true,
+                        )
                     }
                 }
             }
@@ -38,8 +39,8 @@ class ChatViewModel(
     }
 
     fun sendMyMessage(messageText: String) {
-        _messages.update { currentMessages ->
-            currentMessages + Message.MyMessage(messageText)
+        _chatState.update { chatState ->
+            chatState.copy(messages = chatState.messages + Message.MyMessage(messageText))
         }
     }
 }
